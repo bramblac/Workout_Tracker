@@ -17,7 +17,15 @@ Fields:
 - reps (number)
 - date (string)
 - userId (string)
+  
+## Test Accounts
 
+Two test accounts were created to test the login system and make sure users can only see their own workouts.
+
+- Test User 1: ashton@jmu.edu password: ashton123
+- Test User 2 (doesn't have any workouts logged to show user login matters): test@jmu.edu password: test123
+
+Login information will be provided with the Canvas submission.
 ## Technologies Used
 
 HTML, CSS, JavaScript, Firebase, and GitHub Pages.
