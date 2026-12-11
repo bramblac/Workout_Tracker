@@ -30,6 +30,3 @@ Log in, enter the workout information, and click Add Workout. Workouts can be ed
 
 https://bramblac.github.io/Workout_Tracker/workout_login.html
 
-## Author
-
-Ashton Bramblett
