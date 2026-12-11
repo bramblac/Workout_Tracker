@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Workout Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background-color: lightgray;
+            margin: 30px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        input {
+            padding: 5px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 5px;
+            background-color: navy;
+            color: white;
+            border: 2px solid black;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid black;
+            padding: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Workout Tracker</h1>
+    <p>Record your workouts and track your progress.</p>
+
+    <h2>Add Workout</h2>
+
+    <form id="workoutForm">
+
+        <label for="exercise">Exercise Name:</label>
+        <input type="text" id="exercise" required><br>
+
+        <label for="weight">Weight (lbs):</label>
+        <input type="number" id="weight" min="0" step="any" required><br>
+
+        <label for="sets">Sets:</label>
+        <input type="number" id="sets" min="1" required><br>
+
+        <label for="reps">Reps:</label>
+        <input type="number" id="reps" min="1" required><br>
+
+        <label for="date">Date:</label>
+        <input type="date" id="date" required><br>
+
+        <button type="button" id="add">Add Workout</button>
+        <button type="button" id="save">Save Changes</button>
+        <button type="reset">Clear</button>
+
+    </form>
+
+    <p id="message"></p>
+
+    <hr>
+
+    <h2>Workout History</h2>
+
+    <label for="filterDate">Filter by Date:</label>
+    <input type="date" id="filterDate">
+
+    <button type="button" id="filter">Filter</button>
+    <button type="button" id="showAll">Show All</button>
+
+    <table id="workoutList">
+        <thead>
+            <tr>
+                <th>Exercise</th>
+                <th>Weight</th>
+                <th>Sets</th>
+                <th>Reps</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody id="workoutData">
+        </tbody>
+    </table>
+
+    <h2>Workout Summary</h2>
+    <p id="total">Total Workouts: 0</p>
+    <p id="volume">Total Training Volume: 0 lbs</p>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+<script>
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAgiX34aT6JcDOwkx2WpVhtC0GHC02WCuk",
+        authDomain: "workouttracker-1c245.firebaseapp.com",
+        projectId: "workouttracker-1c245",
+        storageBucket: "workouttracker-1c245.firebasestorage.app",
+        messagingSenderId: "640511581787",
+        appId: "1:640511581787:web:84fa9cf11a57b606b4e97e",
+        measurementId: "G-2STGZJJLMR"
+    };
+
+    // Connect to Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let selectedId = "";
+
+    const exercise = document.getElementById("exercise");
+    const weight = document.getElementById("weight");
+    const sets = document.getElementById("sets");
+    const reps = document.getElementById("reps");
+    const date = document.getElementById("date");
+    const form = document.getElementById("workoutForm");
+    const message = document.getElementById("message");
+    const filterDate = document.getElementById("filterDate");
+
+    // Get form data
+    function getWorkout() {
+    return {
+        exercise: exercise.value.trim(),
+        weight: Number(weight.value),
+        sets: Number(sets.value),
+        reps: Number(reps.value),
+        date: date.value,
+        userId: auth.currentUser.uid
+        };
+    }
+
+    // Validate input
+    function validate() {
+        if (!form.checkValidity() || exercise.value.trim() === "") {
+            message.textContent = "Please enter valid information.";
+            return false;
+        }
+
+        return true;
+    }
+
+    // Add workout
+    document.getElementById("add").addEventListener("click", async function() {
+        if (validate()) {
+            await db.collection("workouts").add(getWorkout());
+            form.reset();
+            message.textContent = "Workout added!";
+            loadWorkouts();
+        }
+    });
+
+    // Display workouts
+    async function loadWorkouts() {
+        const snapshot = await db.collection("workouts")
+        .where("userId", "==", auth.currentUser.uid)
+        .get();
+        const table = document.getElementById("workoutData");
+
+        table.innerHTML = "";
+
+        let total = 0;
+        let volume = 0;
+
+        snapshot.forEach(function(doc) {
+            let workout = doc.data();
+
+            if (filterDate.value === "" || filterDate.value === workout.date) {
+                let row = table.insertRow();
+
+                row.insertCell().textContent = workout.exercise;
+                row.insertCell().textContent = workout.weight;
+                row.insertCell().textContent = workout.sets;
+                row.insertCell().textContent = workout.reps;
+                row.insertCell().textContent = workout.date;
+
+                row.insertCell().innerHTML = `
+                    <button onclick="editWorkout('${doc.id}')">Edit</button>
+                    <button onclick="deleteWorkout('${doc.id}')">Delete</button>
+                `;
+
+                total++;
+                volume += workout.weight * workout.sets * workout.reps;
+            }
+        });
+
+        document.getElementById("total").textContent =
+            "Total Workouts: " + total;
+
+        document.getElementById("volume").textContent =
+            "Total Training Volume: " + volume + " lbs";
+    }
+
+    // Edit workout
+    async function editWorkout(id) {
+        const doc = await db.collection("workouts").doc(id).get();
+        let workout = doc.data();
+
+        selectedId = id;
+
+        exercise.value = workout.exercise;
+        weight.value = workout.weight;
+        sets.value = workout.sets;
+        reps.value = workout.reps;
+        date.value = workout.date;
+
+        document.getElementById("add").disabled = true;
+
+        message.textContent = "Editing workout.";
+    }
+
+    // Save changes
+    document.getElementById("save").addEventListener("click", async function() {
+        if (selectedId === "") {
+            message.textContent = "Select a workout to edit.";
+            return;
+        }
+
+        if (validate()) {
+            await db.collection("workouts").doc(selectedId).update(getWorkout());
+            form.reset();
+            message.textContent = "Workout updated!";
+            loadWorkouts();
+        }
+    });
+
+    // Delete workout
+    async function deleteWorkout(id) {
+        if (confirm("Delete this workout?")) {
+            await db.collection("workouts").doc(id).delete();
+
+            if (selectedId === id) {
+                form.reset();
+            }
+
+            message.textContent = "Workout deleted!";
+            loadWorkouts();
+        }
+    }
+
+    // Filter workouts
+    document.getElementById("filter").addEventListener("click", loadWorkouts);
+
+    // Show all workouts
+    document.getElementById("showAll").addEventListener("click", function() {
+        filterDate.value = "";
+        loadWorkouts();
+    });
+
+    // Clear form
+    form.addEventListener("reset", function() {
+        selectedId = "";
+        document.getElementById("add").disabled = false;
+        message.textContent = "";
+    });
+
+    form.addEventListener("submit", function(event) {
+        event.preventDefault();
+    });
+
+    // Check if user is logged in
+    auth.onAuthStateChanged(function(user) {
+        if (user) {
+            loadWorkouts();
+        } else {
+            window.location.href = "workout_login.html";
+        }
+    });
+
+</script>
+
+</body>
+</html>
