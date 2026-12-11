@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Workout Tracker Login</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background-color: lightgray;
+            margin: 30px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        input {
+            padding: 5px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 5px;
+            background-color: navy;
+            color: white;
+            border: 2px solid black;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Workout Tracker Login</h1>
+
+    <label for="email">Email:</label>
+    <input type="email" id="email"><br>
+
+    <label for="password">Password:</label>
+    <input type="password" id="password"><br>
+
+    <button id="login">Login</button>
+
+    <p id="message"></p>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+        apiKey: "AIzaSyAgiX34aT6JcDOwkx2WpVhtC0GHC02WCuk",
+        authDomain: "workouttracker-1c245.firebaseapp.com",
+        projectId: "workouttracker-1c245",
+        storageBucket: "workouttracker-1c245.firebasestorage.app",
+        messagingSenderId: "640511581787",
+        appId: "1:640511581787:web:84fa9cf11a57b606b4e97e",
+        measurementId: "G-2STGZJJLMR"
+        };
+        firebase.initializeApp(firebaseConfig);
+
+        const auth = firebase.auth();
+
+        document.getElementById("login").addEventListener("click", function() {
+
+            let email = document.getElementById("email").value;
+            let password = document.getElementById("password").value;
+
+            auth.signInWithEmailAndPassword(email, password)
+                .then(function() {
+                    window.location.href = "workout_tracker.html";
+                })
+                .catch(function(error) {
+                    document.getElementById("message").textContent =
+                        "Invalid email or password.";
+                });
+        });
+    </script>
+
+</body>
+</html>
